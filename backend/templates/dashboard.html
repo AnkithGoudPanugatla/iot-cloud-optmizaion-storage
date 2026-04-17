@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="IoT Cloud Storage Optimization Dashboard — real-time analytics, auto-scaling, ML-driven cost optimization and multi-region management."/>
+  <title id="pageTitle">IoT Cloud Storage &mdash; Research Dashboard v6.0</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1220'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2338bdf8'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <span class="pulse-dot"></span>
+    <div class="sidebar-logo-text">
+      IoT Cloud v6
+      <span class="sidebar-logo-sub">Research Edition</span>
+    </div>
+  </div>
+  <ul class="sidebar-nav">
+    <li>
+      <a href="#overview" class="nav-link active" onclick="setActive(this)">
+        <span class="nav-icon">&#127760;</span> Overview
+      </a>
+    </li>
+    <li>
+      <a href="#analytics" class="nav-link" onclick="setActive(this)">
+        <span class="nav-icon">&#128202;</span> Analytics
+      </a>
+    </li>
+    <li>
+      <a href="#infrastructure" class="nav-link" onclick="setActive(this)">
+        <span class="nav-icon">&#127973;</span> Infrastructure
+      </a>
+    </li>
+    <li>
+      <a href="#regions" class="nav-link" onclick="setActive(this)">
+        <span class="nav-icon">&#127758;</span> Regions
+      </a>
+    </li>
+    <!-- DevOps nav item removed -->
+    <li>
+      <a href="#reports" class="nav-link" onclick="setActive(this)">
+        <span class="nav-icon">&#128196;</span> Reports
+      </a>
+    </li>
+    <li>
+      <a href="#datalab" class="nav-link" onclick="setActive(this)">
+        <span class="nav-icon">&#129514;</span> Data Lab
+      </a>
+    </li>
+  </ul>
+  <div class="sidebar-footer">
+    <button class="theme-toggle-btn" onclick="toggleTheme()">
+      <i class="theme-icon"></i> Toggle Theme
+    </button>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="page-wrap" id="pageWrap">
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <button class="hamburger" onclick="toggleSidebar()" title="Toggle sidebar" aria-label="Toggle sidebar">&#9776;</button>
+      <div>
+        <h1>IoT Cloud Storage Optimization</h1>
+        <p>Scalability-Aware Research Dashboard &mdash; v6.0 Premium</p>
+      </div>
+      <span class="env-badge env-live" id="envBadge">Live</span>
+    </div>
+    <div class="header-right">
+      <div class="threshold-badge">
+        <span class="threshold-label">Threshold</span>
+        <span id="dynamicThreshold" class="threshold-value">-- KB</span>
+      </div>
+      <div id="healthBadge" class="health-badge">--</div>
+      <div id="socketBadge" class="socket-badge socket-disconnected">&#9679; WS</div>
+      <button id="simBtn" class="sim-btn sim-running" onclick="toggleSimulator()" aria-label="Toggle data simulator">&#9209; Stop</button>
+      <button class="report-btn" onclick="downloadReport()" aria-label="Download PDF report">&#128196; PDF</button>
+      <div class="live-badge">&#9679; LIVE</div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Executive Summary -->
+    <div class="exec-summary">
+      <div class="exec-card status">
+        <span class="exec-icon">&#9881;</span>
+        <span class="exec-label">System Status</span>
+        <span class="exec-value" id="execStatus">Online</span>
+        <span class="exec-sub" id="execStatusSub">All systems nominal</span>
+      </div>
+      <div class="exec-card optscore">
+        <span class="exec-icon">&#127919;</span>
+        <span class="exec-label">Storage Efficiency</span>
+        <span class="exec-value" id="execOptScore">0%</span>
+        <span class="exec-sub">Cost efficiency vs static</span>
+      </div>
+      <div class="exec-card risk">
+        <span class="exec-icon">&#9889;</span>
+        <span class="exec-label">Risk Level</span>
+        <span class="exec-value" id="execRisk">Low</span>
+        <span class="exec-sub" id="execRiskSub">SLA compliance healthy</span>
+      </div>
+      <div class="exec-card carbon">
+        <span class="exec-icon">&#127807;</span>
+        <span class="exec-label">Carbon Grade</span>
+        <span class="exec-value" id="execCarbon">A</span>
+        <span class="exec-sub" id="execCarbonSub">--</span>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- SECTION: Overview -->
+    <section id="overview">
+
+      <!-- KPI Cards -->
+      <div class="stats-grid">
+        <div class="card stat-card card-glow-blue" data-tip="Total IoT records ingested across all devices and regions">
+          <div class="stat-label">&#128202; Total Records</div>
+          <div class="stat-value accent" id="totalRecords">0</div>
+          <div class="kpi-row">
+            <span class="kpi-trend-label">All time</span>
+            <span class="kpi-delta" id="totalRecordsDelta" style="display:none"></span>
+          </div>
+          <div class="sparkline-wrap"><canvas id="spk-totalRecords"></canvas></div>
+        </div>
+        <div class="card stat-card card-glow-green" data-tip="Devices classified as LOW workload — data size at or below the dynamic threshold">
+          <div class="stat-label">&#128994; Low Workload</div>
+          <div class="stat-value green" id="lowWorkload">0</div>
+          <div class="kpi-row">
+            <span class="kpi-trend-label">Normal tier</span>
+            <span class="kpi-delta" id="lowWorkloadDelta" style="display:none"></span>
+          </div>
+          <div class="sparkline-wrap"><canvas id="spk-lowWorkload"></canvas></div>
+        </div>
+        <div class="card stat-card card-glow-red" data-tip="Devices classified as HIGH workload — data size exceeds the dynamic threshold, routed to scalable storage">
+          <div class="stat-label">&#128308; High Workload</div>
+          <div class="stat-value red" id="highWorkload">0</div>
+          <div class="kpi-row">
+            <span class="kpi-trend-label">Critical tier</span>
+            <span class="kpi-delta" id="highWorkloadDelta" style="display:none"></span>
+          </div>
+          <div class="sparkline-wrap"><canvas id="spk-highWorkload"></canvas></div>
+        </div>
+        <div class="card stat-card" data-tip="Mean data payload size in KB per IoT record across all connected devices">
+          <div class="stat-label">&#128190; Avg Data Size (KB)</div>
+          <div class="stat-value accent" id="avgDataSize">0</div>
+          <div class="kpi-row">
+            <span class="kpi-trend-label">Per record</span>
+            <span class="kpi-delta" id="avgDataSizeDelta" style="display:none"></span>
+          </div>
+          <div class="sparkline-wrap"><canvas id="spk-avgDataSize"></canvas></div>
+        </div>
+        <div class="card stat-card card-glow-amber" data-tip="Total dynamic storage cost. LOW = $0.02/KB (normal tier), HIGH = $0.05/KB (scalable tier). Compare savings vs flat-rate $0.04/KB in Analytics.">
+          <div class="stat-label">&#128176; Total Cost ($)</div>
+          <div class="stat-value yellow" id="totalCost">$0</div>
+          <div class="kpi-row">
+            <span class="kpi-trend-label">Dynamic pricing</span>
+            <span class="kpi-delta" id="totalCostDelta" style="display:none"></span>
+          </div>
+          <div class="sparkline-wrap"><canvas id="spk-totalCost"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Performance Strip -->
+      <div class="perf-section">
+        <div class="card perf-card" data-tip="Average API response time in milliseconds. SLA target: &lt; 120 ms.">
+          <div class="perf-icon-wrap">&#9201;</div>
+          <div class="perf-text">
+            <div class="perf-label">Avg Response Time</div>
+            <div class="perf-value accent" id="avgResponse">0 ms</div>
+          </div>
+        </div>
+        <div class="card perf-card" data-tip="Total API calls received since server start, including simulator events and uploaded dataset records.">
+          <div class="perf-icon-wrap">&#128205;</div>
+          <div class="perf-text">
+            <div class="perf-label">Total API Calls</div>
+            <div class="perf-value green" id="apiCalls">0</div>
+          </div>
+        </div>
+        <div class="card perf-card" data-tip="Percentage of records flagged as anomalies. Triggered when data size &gt; 2× dynamic threshold.">
+          <div class="perf-icon-wrap">&#9763;</div>
+          <div class="perf-text">
+            <div class="perf-label">Anomaly Rate</div>
+            <div class="perf-value red" id="anomalyRate">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Intelligence Grid -->
+      <div class="intel-grid">
+        <div class="card intel-card">
+          <h2>&#128302; Next Expected Workload</h2>
+          <div class="pred-size" id="predSize">-- KB</div>
+          <div id="predWorkload" class="pred-badge badge-low">--</div>
+          <div class="intel-note">Moving average &middot; last 5 readings</div>
+          <div class="intel-note ml-status-note" id="mlStatus">ML: loading...</div>
+        </div>
+        <div class="card intel-card card-glow-blue">
+          <h2>&#128200; Storage Utilization</h2>
+          <div class="gauge-wrap">
+            <canvas id="gaugeChart" width="180" height="180"></canvas>
+            <div class="gauge-center">
+              <span id="gaugeValue">--%</span>
+              <small id="gaugeStatus">--</small>
+            </div>
+          </div>
+          <div class="storage-detail-row">
+            <div class="storage-detail-item">
+              <span class="detail-label">Raw Used</span>
+              <span class="detail-value" id="rawUsed">-- KB</span>
+            </div>
+            <div class="storage-detail-item">
+              <span class="detail-label">Compressed</span>
+              <span class="detail-value accent" id="effUsed">-- KB</span>
+            </div>
+          </div>
+          <div class="archive-row">
+            <span>&#128230; Archive</span>
+            <span id="archiveCount" class="archive-count">-- records</span>
+          </div>
+        </div>
+        <div class="card intel-card card-glow-green">
+          <h2>&#128176; Cost Savings</h2>
+          <div class="savings-row">
+            <div class="savings-item">
+              <span class="savings-label">Optimised</span>
+              <span id="dynCost" class="savings-val green">$--</span>
+            </div>
+            <div class="savings-divider">vs</div>
+            <div class="savings-item">
+              <span class="savings-label">Flat-rate</span>
+              <span id="statCost" class="savings-val red">$--</span>
+            </div>
+          </div>
+          <div class="savings-row">
+            <span class="savings-label">You Save:</span>
+            <span id="savingsAmt" class="savings-amt">$--</span>
+            <span id="savingsPct" class="savings-pct">(--)</span>
+          </div>
+          <div class="opt-score-row">
+            <span class="opt-label">Optimization Score</span>
+            <span id="optScore" class="opt-score-badge opt-red">--%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLA + Scaling -->
+      <div class="two-col-grid">
+        <div class="card card-glow-amber">
+          <h2>&#9763; SLA Monitoring <span class="h2-sub">Target: 120 ms</span></h2>
+          <div class="sla-grid">
+            <div class="sla-item"><div class="sla-label">Total Requests</div><div id="slaTotal" class="sla-val accent">--</div></div>
+            <div class="sla-item"><div class="sla-label">Violations</div><div id="slaViolations" class="sla-val red">--</div></div>
+            <div class="sla-item"><div class="sla-label">Compliance</div><div id="slaCompliance" class="sla-val green">--%</div></div>
+            <div class="sla-item"><div class="sla-label">SLA Limit</div><div class="sla-val accent">120 ms</div></div>
+          </div>
+          <div class="sla-bar-wrap"><div id="slaBar" class="sla-bar" style="width:100%"></div></div>
+        </div>
+        <div class="card">
+          <h2>&#9881; Auto-Scaling Compute Engine</h2>
+          <div class="scaling-header">
+            <div>
+              <span class="scale-label">Active Nodes</span>
+              <div id="nodeBar" class="node-bar"></div>
+            </div>
+            <div class="node-count-wrap">
+              <span id="nodeCount" class="node-count">--</span>
+              <span class="node-max">/ 10</span>
+            </div>
+          </div>
+          <div class="scaling-log" id="scalingLog">No scaling events yet.</div>
+        </div>
+      </div>
+
+      <!-- Tiering + Trend -->
+      <div class="two-col-grid">
+        <div class="card">
+          <h2>&#129657; Storage Tiers</h2>
+          <div class="tier-grid">
+            <div class="tier-card hot">
+              <div class="tier-label">&#128293; Real-Time (HOT)</div>
+              <div class="tier-count" id="hotCount">--</div>
+              <div class="tier-kb" id="hotKB">-- KB</div>
+              <div class="tier-bar-wrap"><div id="hotBar" class="tier-bar tier-bar-hot" style="width:60%"></div></div>
+            </div>
+            <div class="tier-card cold">
+              <div class="tier-label">&#10052; Archived (COLD)</div>
+              <div class="tier-count" id="coldCount">--</div>
+              <div class="tier-kb" id="coldKB">-- KB</div>
+              <div class="tier-bar-wrap"><div id="coldBar" class="tier-bar tier-bar-cold" style="width:40%"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>&#128200; Data Trend Analysis</h2>
+          <div class="trend-display">
+            <span id="trendArrow" class="trend-arrow">&#8594;</span>
+            <div>
+              <div id="trendDir" class="trend-dir">--</div>
+              <div id="trendStr" class="trend-str">--</div>
+            </div>
+          </div>
+          <div class="trend-slope" id="trendSlope">Slope: --</div>
+        </div>
+      </div>
+
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- SECTION: Analytics -->
+    <section id="analytics">
+      <div class="section-header collapsible" onclick="toggleSection('analyticsBody')">
+        <h2><span>&#128202;</span> Analytics &amp; Charts <span class="section-badge">Charts</span></h2>
+        <div class="section-header-right">
+          <div class="collapse-icon" id="analyticsBodyIcon">&#9660;</div>
+        </div>
+      </div>
+      <div class="collapsible-body open" id="analyticsBody">
+        <div class="card">
+          <h2>&#127758; Region Distribution</h2>
+          <div class="region-grid" id="regionGrid">
+            <div class="region-stat-item skeleton region-stat-skeleton"></div>
+            <div class="region-stat-item skeleton region-stat-skeleton"></div>
+            <div class="region-stat-item skeleton region-stat-skeleton"></div>
+          </div>
+          <div class="chart-wrap">
+            <p class="chart-no-data" id="regionBarNoData" style="display:none">No data yet</p>
+            <canvas id="regionBarChart"></canvas>
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>&#128200; Data Size Over Time</h2>
+            <div class="chart-wrap">
+              <p class="chart-no-data" id="lineNoData" style="display:none">No data yet</p>
+              <canvas id="lineChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h2>&#128257; Workload Distribution</h2>
+            <div class="chart-wrap">
+              <p class="chart-no-data" id="pieNoData" style="display:none">No data yet</p>
+              <canvas id="pieChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>&#128176; Dynamic vs Static Cost</h2>
+          <div class="chart-wrap">
+            <p class="chart-no-data" id="barNoData" style="display:none">No data yet</p>
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>&#128260; Cost Breakdown</h2>
+            <div class="chart-wrap chart-small">
+              <p class="chart-no-data" id="donutNoData" style="display:none">No data yet</p>
+              <canvas id="donutChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h2>&#128240; Baseline vs Optimised</h2>
+            <div class="baseline-table">
+              <div class="baseline-row baseline-header"><span>Metric</span><span>Static</span><span>Dynamic</span></div>
+              <div class="baseline-row"><span>Total Cost</span><span id="blStatCost" class="red">$--</span><span id="blDynCost" class="green">$--</span></div>
+              <div class="baseline-row"><span>SLA Compliance</span><span id="blStatSla">100%</span><span id="blDynSla" class="green">--%</span></div>
+              <div class="baseline-row"><span>Scaling Events</span><span>0</span><span id="blDynScale" class="accent">--</span></div>
+              <div class="baseline-row"><span>Carbon (kg)</span><span id="blStatCarbon" class="red">--</span><span id="blDynCarbon" class="green">--</span></div>
+              <div class="baseline-row baseline-savings"><span>Efficiency Gain</span><span></span><span id="blEfficiency" class="green">--%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- SECTION: Infrastructure -->
+    <section id="infrastructure">
+      <div class="section-header collapsible" onclick="toggleSection('infraBody')">
+        <h2><span>&#127973;</span> Infrastructure &amp; Carbon Footprint <span class="section-badge">Ops</span></h2>
+        <div class="section-header-right">
+          <div class="collapse-icon" id="infraBodyIcon">&#9660;</div>
+        </div>
+      </div>
+      <div class="collapsible-body open" id="infraBody">
+        <div class="two-col-grid">
+          <div class="card card-glow-green">
+            <h2>&#127807; Carbon Footprint</h2>
+            <div class="carbon-grid">
+              <div class="carbon-item"><span class="carbon-label">Dynamic CO&#8322;</span><span id="carbonDyn" class="carbon-val green">-- kg</span></div>
+              <div class="carbon-item"><span class="carbon-label">Static CO&#8322;</span><span id="carbonStat" class="carbon-val red">-- kg</span></div>
+              <div class="carbon-item"><span class="carbon-label">Carbon Saved</span><span id="carbonSaved" class="carbon-val accent">-- kg</span></div>
+              <div class="carbon-item"><span class="carbon-label">Green Score</span><span id="greenScore" class="carbon-val green">--%</span></div>
+            </div>
+            <div class="carbon-bar-wrap"><div id="greenBar" class="green-bar" style="width:0%"></div></div>
+            <div class="intel-note intel-note-left" id="carbonNote">Calculating...</div>
+          </div>
+          <div class="card">
+            <h2>&#128295; Platform DevOps Health</h2>
+            <div class="devops-grid">
+              <div class="devops-item"><span class="devops-label">RPS</span><span id="devopsRps" class="devops-val accent">--</span></div>
+              <div class="devops-item"><span class="devops-label">Processing (ms)</span><span id="devopsMs" class="devops-val">--</span></div>
+              <div class="devops-item"><span class="devops-label">Error Rate</span><span id="devopsErr" class="devops-val red">--%</span></div>
+              <div class="devops-item"><span class="devops-label">Health Score</span><span id="devopsHealth" class="devops-val green">--</span></div>
+            </div>
+            <div class="devops-bar-wrap"><div id="devopsBar" class="devops-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- SECTION: Regions -->
+    <section id="regions">
+      <div class="section-header collapsible" onclick="toggleSection('regionsBody')">
+        <h2><span>&#127758;</span> Region Health &amp; Failover <span class="section-badge">Geo</span></h2>
+        <div class="section-header-right">
+          <div class="collapse-icon" id="regionsBodyIcon">&#9660;</div>
+        </div>
+      </div>
+      <div class="collapsible-body open" id="regionsBody">
+        <div class="card">
+          <div class="region-health-grid" id="regionHealthGrid"></div>
+          <div class="region-fail-controls">
+            <span class="region-fail-label">Simulate Network Outage:</span>
+            <select id="failRegionSelect" class="region-select">
+              <option value="US-East">US-East</option>
+              <option value="Europe">Europe</option>
+              <option value="Asia-Pacific">Asia-Pacific</option>
+            </select>
+            <button class="fail-btn" onclick="simulateFailure('fail')">&#9888; Simulate Outage</button>
+            <button class="recover-btn" onclick="simulateFailure('recover')">&#10003; Restore Network</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- SECTION: Reports -->
+    <section id="reports">
+      <div class="section-header collapsible" onclick="toggleSection('reportsBody')">
+        <h2><span>&#128196;</span> Event Log &amp; Reports <span class="section-badge">Logs</span></h2>
+        <div class="section-header-right">
+          <div class="collapse-icon" id="reportsBodyIcon">&#9660;</div>
+        </div>
+      </div>
+      <div class="collapsible-body open" id="reportsBody">
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>&#128196; Event Log <span class="event-count-badge" id="eventCountBadge">0</span></h2>
+            <ul class="event-log-list" id="eventLogList">
+              <li class="event-log-empty">Waiting for events...</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h2>&#128204; Recent Records</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Device ID</th><th>Timestamp</th><th>Data Size (KB)</th>
+                    <th>Workload</th><th>Cost</th><th>Anomaly</th><th>Region</th><th>Model</th>
+                  </tr>
+                </thead>
+                <tbody id="recordsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card report-cta-card">
+          <button class="report-btn report-cta-btn" onclick="downloadReport()" aria-label="Download PDF report">
+            &#128196; Download Full PDF Report
+          </button>
+          <p class="report-cta-desc">Includes all stats, SLA, auto-scaling, cost breakdown &amp; last 10 records</p>
+        </div>
+
+        <!-- Universal IoT Dataset Upload Engine -->
+        <div class="card card-glow-blue">
+          <h2>&#129657; Universal IoT Dataset Upload Engine</h2>
+          <p class="upload-intro">Upload any CSV or JSON IoT dataset. Columns are auto-detected &mdash; works with any device, sensor, or monitoring export format.</p>
+
+          <div class="upload-engine-grid">
+            <!-- Drop zone -->
+            <div>
+              <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">&#128228;</div>
+                <div class="upload-zone-label">Drag &amp; drop IoT dataset here</div>
+                <div class="upload-zone-sub">or click to browse &mdash; CSV &amp; JSON supported</div>
+                <div class="upload-chosen" id="uploadChosen">No file selected</div>
+                <input type="file" id="uploadFileInput" accept=".csv,.json"
+                       onchange="handleFileChosen(this)">
+              </div>
+
+              <!-- Mode selector -->
+              <div class="upload-options">
+                <span class="upload-mode-label">Mode:</span>
+                <label><input class="upload-radio" type="radio" name="uploadMode" value="append" checked> Append to existing</label>
+                <label><input class="upload-radio" type="radio" name="uploadMode" value="replace"> &#9888; Replace all</label>
+              </div>
+
+              <button class="upload-btn" id="uploadBtn" onclick="uploadDataset()" disabled>
+                &#9654; Process &amp; Upload Dataset
+              </button>
+              <button class="clear-all-btn" onclick="clearAllData()">
+                &#128465; Clear All Data (wipe existing records)
+              </button>
+            </div>
+
+            <!-- Result panel -->
+            <div>
+              <div class="schema-panel-title">AUTO-DETECTED SCHEMA</div>
+              <div class="schema-panel-hint">
+                Select a file &mdash; any column names accepted. System detects types automatically:
+              </div>
+              <div class="col-mapping-grid" id="colMappingGrid">
+                <div class="col-map-item"><div class="cm-field">&#128290; numeric</div><div class="cm-col cm-notfound" id="det-numeric">awaiting file&hellip;</div></div>
+                <div class="col-map-item"><div class="cm-field">&#128336; timestamp</div><div class="cm-col cm-notfound" id="det-timestamp">awaiting file&hellip;</div></div>
+                <div class="col-map-item"><div class="cm-field">&#128204; workload</div><div class="cm-col cm-notfound" id="det-workload">awaiting file&hellip;</div></div>
+                <div class="col-map-item"><div class="cm-field">&#127758; region</div><div class="cm-col cm-notfound" id="det-region">awaiting file&hellip;</div></div>
+                <div class="col-map-item"><div class="cm-field">&#128268; device</div><div class="cm-col cm-notfound" id="det-device">awaiting file&hellip;</div></div>
+                <div class="col-map-item"><div class="cm-field">&#128190; metadata</div><div class="cm-col cm-notfound" id="det-meta">awaiting file&hellip;</div></div>
+              </div>
+
+              <!-- Result box -->
+              <div class="upload-result" id="uploadResult">
+                <div class="upload-result-title" id="uploadResultTitle"></div>
+                <div class="upload-stat-row" id="uploadStatRow"></div>
+                <div class="upload-mapping" id="uploadMapping"></div>
+                <div class="upload-invalid-list" id="uploadInvalidList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- SECTION: Data Lab -->
+    <section id="datalab">
+      <div class="section-header collapsible" onclick="toggleSection('datalabBody')">
+        <h2><span>&#129514;</span> Data Lab &mdash; Schema &amp; Analytics <span class="section-badge">ML</span></h2>
+        <div class="section-header-right">
+          <div class="collapse-icon" id="datalabBodyIcon">&#9660;</div>
+        </div>
+      </div>
+      <div class="collapsible-body open" id="datalabBody">
+
+        <!-- Summary stat row -->
+        <div class="lab-stats-row">
+          <div class="lab-stat-card" data-tip="Total records in current dataset">
+            <div class="lab-stat-val" id="labStatCount">--</div>
+            <div class="lab-stat-lbl">Records</div>
+          </div>
+          <div class="lab-stat-card" data-tip="Mean data payload size (KB)">
+            <div class="lab-stat-val" id="labStatMean">--</div>
+            <div class="lab-stat-lbl">Mean Size</div>
+          </div>
+          <div class="lab-stat-card" data-tip="Standard deviation of data size">
+            <div class="lab-stat-val" id="labStatStd">--</div>
+            <div class="lab-stat-lbl">Std Dev</div>
+          </div>
+          <div class="lab-stat-card" data-tip="Minimum data size in dataset">
+            <div class="lab-stat-val" id="labStatMin">--</div>
+            <div class="lab-stat-lbl">Min</div>
+          </div>
+          <div class="lab-stat-card" data-tip="Maximum data size in dataset">
+            <div class="lab-stat-val" id="labStatMax">--</div>
+            <div class="lab-stat-lbl">Max</div>
+          </div>
+        </div>
+
+        <!-- Charts row 1: histogram + time-series with moving avg -->
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>&#128202; Value Distribution (Histogram)</h2>
+            <div class="chart-wrap chart-small">
+              <canvas id="histChart"></canvas>
+              <div id="histNoData" class="chart-no-data">Stream or upload data to see distribution</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>&#128200; Time-Series + 5-pt Moving Average</h2>
+            <div class="chart-wrap chart-small">
+              <canvas id="labLineChart"></canvas>
+              <div id="labLineNoData" class="chart-no-data">Stream or upload data to see trend</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts row 2: scatter + column summary -->
+        <div class="two-col-grid">
+          <div class="card">
+            <h2>&#11044; Cost vs Data Size &mdash; Scatter</h2>
+            <div class="chart-wrap chart-small">
+              <canvas id="scatterChart"></canvas>
+              <div id="scatterNoData" class="chart-no-data">Stream or upload data to see scatter</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>&#128300; Column Detection Summary</h2>
+            <div id="labColSummary" class="lab-col-summary">
+              <div class="lab-col-empty">Upload a dataset or stream data to see schema</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paginated raw table -->
+        <div class="card">
+          <h2>&#128196; Raw Data Preview <span class="h2-sub" id="labTablePageInfo">0 records</span></h2>
+          <div class="table-wrap">
+            <table>
+              <thead id="labTableHead"></thead>
+              <tbody id="labTableBody"></tbody>
+            </table>
+          </div>
+          <div class="lab-table-nav">
+            <button class="lab-nav-btn" id="labPrevBtn" onclick="labTablePrev()" disabled>&#8592; Prev</button>
+            <span id="labPageLabel" style="font-size:0.78rem;color:var(--muted)">Page 1</span>
+            <button class="lab-nav-btn" id="labNextBtn" onclick="labTableNext()" disabled>Next &#8594;</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toastContainer" aria-live="polite" aria-atomic="false"></div>
+<script>
+/* ============================================================
+   THEME
+============================================================ */
+(function(){
+  var t=localStorage.getItem("theme");
+  if(t==="light") document.body.classList.add("light");
+  updateThemeIcon();
+})();
+function updateThemeIcon(){
+  /* Icon is driven by CSS ::before on .theme-icon — no JS needed */
+}
+function toggleTheme(){
+  document.body.classList.toggle("light");
+  localStorage.setItem("theme",document.body.classList.contains("light")?"light":"dark");
+  updateThemeIcon();
+  /* Re-render charts with correct palette */
+  setTimeout(refresh, 60);
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+function toggleSidebar(){
+  var sb=document.getElementById("sidebar");
+  var pw=document.getElementById("pageWrap");
+  sb.classList.toggle("collapsed");
+  pw.classList.toggle("sidebar-collapsed");
+}
+function setActive(el){
+  document.querySelectorAll(".nav-link").forEach(function(a){ a.classList.remove("active"); });
+  el.classList.add("active");
+  var href=el.getAttribute("href");
+  if(href&&href.startsWith("#")){
+    var section=document.querySelector(href);
+    if(section) section.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+}
+// Auto-close sidebar on small screens
+if(window.innerWidth <= 900){
+  document.getElementById("sidebar").classList.add("collapsed");
+  document.getElementById("pageWrap").classList.add("sidebar-collapsed");
+}
+
+/* ============================================================
+   COLLAPSIBLE
+============================================================ */
+function toggleSection(id){
+  var body=document.getElementById(id);
+  var icon=document.getElementById(id+"Icon");
+  var header=body?body.previousElementSibling:null;
+  if(!body) return;
+  var isOpen=body.classList.contains("open");
+  body.classList.toggle("open");
+  if(icon) icon.innerHTML=body.classList.contains("open")?"&#9660;":"&#9650;";
+  if(header) header.setAttribute("aria-expanded", !isOpen);
+}
+
+/* ============================================================
+   DOM INIT
+============================================================ */
+window.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    document.querySelectorAll(".skeleton").forEach(function(s){ s.classList.remove("skeleton"); });
+  }, 1800);
+});
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function setText(id,val){
+  var e=document.getElementById(id);
+  if(e) e.textContent=val;
+}
+function destroyChart(inst){ if(inst){ inst.destroy(); } return null; }
+function setChartVisible(canvasId,noDataId,hasData){
+  var c=document.getElementById(canvasId), n=document.getElementById(noDataId);
+  if(c) c.style.display=hasData?"block":"none";
+  if(n) n.style.display=hasData?"none":"block";
+}
+
+/* Animated counter */
+function animateCount(el, target, duration){
+  if(!el) return;
+  var start=parseFloat(el.getAttribute("data-val")||"0");
+  var end=parseFloat(target)||0;
+  el.setAttribute("data-val", end);
+  if(start===end){
+    el.textContent=Number.isInteger(end)?Math.round(end):end.toFixed(2);
+    return;
+  }
+  var startTime=null;
+  function step(ts){
+    if(!startTime) startTime=ts;
+    var progress=Math.min((ts-startTime)/duration, 1);
+    var ease=1-Math.pow(1-progress, 3);
+    var cur=start+(end-start)*ease;
+    el.textContent=Number.isInteger(end)?Math.round(cur):cur.toFixed(2);
+    if(progress<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ============================================================
+   SECURITY — HTML sanitizer (prevents XSS in innerHTML)
+============================================================ */
+function _sanitize(str){
+  return String(str||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#x27;');
+}
+
+/* ============================================================
+   TOAST NOTIFICATION SYSTEM
+============================================================ */
+function showToast(type, title, msg, duration){
+  var cont=document.getElementById("toastContainer");
+  if(!cont) return;
+  var icons={success:"\u2713",error:"\u2717",warn:"\u26a0",info:"\u2139"};
+  var t=document.createElement("div");
+  t.className="toast toast-"+(type||"info");
+  t.innerHTML='<span class="toast-icon">'+(icons[type]||"\u2139")+'</span>'
+    +'<div class="toast-body">'
+    +(title?'<div class="toast-title">'+_sanitize(title)+'</div>':'')
+    +(msg  ?'<div class="toast-msg">'+_sanitize(msg)+'</div>':'')
+    +'</div>';
+  t.addEventListener("click",function(){ _removeToast(t); });
+  cont.appendChild(t);
+  setTimeout(function(){ _removeToast(t); }, duration||4500);
+}
+function _removeToast(t){
+  if(!t.parentNode) return;
+  t.classList.add("removing");
+  setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 240);
+}
+
+/* Styled confirm dialog (replaces browser confirm()) */
+function showConfirm(title, msg, okLabel, onOk){
+  var overlay=document.createElement("div");
+  overlay.className="confirm-overlay";
+  overlay.innerHTML=
+    '<div class="confirm-box">'
+    +'<div class="confirm-title">'+_sanitize(title)+'</div>'
+    +'<div class="confirm-msg">'+_sanitize(msg)+'</div>'
+    +'<div class="confirm-btns">'
+    +'<button class="confirm-cancel">Cancel</button>'
+    +'<button class="confirm-ok">'+_sanitize(okLabel||"OK")+'</button>'
+    +'</div></div>';
+  document.body.appendChild(overlay);
+  overlay.querySelector(".confirm-cancel").onclick=function(){
+    document.body.removeChild(overlay);
+  };
+  overlay.querySelector(".confirm-ok").onclick=function(){
+    document.body.removeChild(overlay);
+    if(typeof onOk==="function") onOk();
+  };
+  overlay.onclick=function(e){ if(e.target===overlay) document.body.removeChild(overlay); };
+}
+
+/* ============================================================
+   CHART INSTANCES
+============================================================ */
+var gaugeInst=null, lineInst=null, pieInst=null,
+    barInst=null, regionBarInst=null, donutInst=null;
+
+/* Sparkline instances keyed by id */
+var _spkInst={};
+
+/* ---- Moving average helper ---- */
+function movingAvg(data, n){
+  return data.map(function(_, i){
+    if(i < n-1) return null;
+    var slice=data.slice(i-n+1, i+1);
+    return slice.reduce(function(a,b){return a+b;},0)/slice.length;
+  });
+}
+
+/* Shared chart defaults */
+Chart.defaults.color = getComputedStyle(document.documentElement)
+  .getPropertyValue("--text-2").trim() || "#a0aec0";
+Chart.defaults.borderColor = getComputedStyle(document.documentElement)
+  .getPropertyValue("--border").trim() || "#1f2d45";
+
+function glassTooltip(){
+  var light=document.body.classList.contains("light");
+  return {
+    callbacks: {},
+    backgroundColor: light?"rgba(255,255,255,0.97)":"rgba(13,18,32,0.94)",
+    borderColor:     light?"rgba(14,165,233,0.22)":"rgba(56,189,248,0.22)",
+    borderWidth: 1,
+    padding: 12,
+    cornerRadius: 10,
+    titleFont: { size: 12, weight: "700", family: "Inter" },
+    bodyFont:  { size: 11, family: "Inter" },
+    titleColor: light?"#1a2540":"#d4ddf0",
+    bodyColor:  light?"#4a5880":"#a0aec0",
+    boxPadding: 5,
+    usePointStyle: true,
+    boxWidth: 8,
+    boxHeight: 8
+  };
+}
+
+/* ============================================================
+   SOCKETIO
+============================================================ */
+var socket=io();
+socket.on("connect",function(){
+  var b=document.getElementById("socketBadge");
+  if(b){ b.className="socket-badge socket-connected"; b.textContent="\u25cf WS"; }
+});
+socket.on("disconnect",function(){
+  var b=document.getElementById("socketBadge");
+  if(b){ b.className="socket-badge socket-disconnected"; b.textContent="\u25cf WS"; }
+  showToast("warn","Connection lost","WebSocket disconnected. Data will resync automatically.",6000);
+});
+socket.on("connect_error",function(){
+  var b=document.getElementById("socketBadge");
+  if(b){ b.className="socket-badge socket-disconnected"; b.textContent="\u25cf WS"; }
+});
+socket.on("new_data",function(){ refresh(); });
+socket.on("event_log_update",function(entry){ prependEventLogEntry(entry); });
+
+/* ============================================================
+   SIMULATOR + PDF
+============================================================ */
+var simRunning=true;
+function toggleSimulator(){
+  var action=simRunning?"stop":"start";
+  fetch("/control-simulator",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:action})});
+  simRunning=!simRunning;
+  var btn=document.getElementById("simBtn");
+  if(btn){
+    btn.textContent=simRunning?"\u23f9 Stop":"\u25b6 Start";
+    btn.className=simRunning?"sim-btn sim-running":"sim-btn sim-stopped";
+  }
+  var badge=document.getElementById("envBadge");
+  if(badge){
+    badge.textContent=simRunning?"Live":"Simulated";
+    badge.className=simRunning?"env-badge env-live":"env-badge env-sim";
+  }
+}
+function downloadReport(){ window.location.href="/generate-report"; }
+
+/* ============================================================
+   REGION FAILURE
+============================================================ */
+function simulateFailure(action){
+  var region=document.getElementById("failRegionSelect").value;
+  fetch("/simulate-region-failure",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({region:region,action:action})
+  }).then(function(){ setTimeout(loadRegionHealth,500); });
+}
+function loadRegionHealth(){
+  fetch("/region-health").then(function(r){ return r.json(); }).then(function(data){
+    var grid=document.getElementById("regionHealthGrid");
+    if(!grid) return;
+    grid.innerHTML=Object.entries(data).map(function(kv){
+      var reg=kv[0], status=kv[1];
+      return '<div class="rh-item rh-'+_sanitize(status)+'">'
+        +'<span class="rh-name">'+_sanitize(reg)+'</span>'
+        +'<span class="rh-badge">'+_sanitize(status.toUpperCase())+'</span></div>';
+    }).join("");
+  }).catch(function(){});
+}
+
+/* ============================================================
+   EVENT LOG
+============================================================ */
+var eventCount=0;
+function prependEventLogEntry(entry){
+  var list=document.getElementById("eventLogList");
+  if(!list) return;
+  var empty=list.querySelector(".event-log-empty");
+  if(empty) empty.remove();
+  var li=document.createElement("li");
+  li.className="event-item event-"+(entry.color||"muted");
+  var ts=entry.timestamp?entry.timestamp.substring(11,19):"";
+  li.innerHTML='<span class="ev-time">'+_sanitize(ts)+'</span>'
+    +'<span class="ev-type">'+_sanitize(entry.event_type||'')+'</span>'
+    +'<span class="ev-desc">'+_sanitize(entry.description||'')+'</span>';
+  list.insertBefore(li,list.firstChild);
+  while(list.children.length>50) list.removeChild(list.lastChild);
+  eventCount++;
+  setText("eventCountBadge",eventCount);
+}
+function loadEventLog(){
+  fetch("/event-log").then(function(r){ return r.json(); }).then(function(events){
+    var list=document.getElementById("eventLogList");
+    if(!list||!events.length) return;
+    list.innerHTML="";
+    events.forEach(function(e){
+      var li=document.createElement("li");
+      li.className="event-item event-"+(e.color||"muted");
+      var ts=e.timestamp?e.timestamp.substring(11,19):"";
+      li.innerHTML='<span class="ev-time">'+_sanitize(ts)+'</span>'
+        +'<span class="ev-type">'+_sanitize(e.event_type||'')+'</span>'
+        +'<span class="ev-desc">'+_sanitize(e.description||'')+'</span>';
+      list.appendChild(li);
+    });
+    eventCount=events.length;
+    setText("eventCountBadge",eventCount);
+  }).catch(function(){});
+}
+
+/* ============================================================
+   MAIN REFRESH
+============================================================ */
+function safeJson(url){
+  return fetch(url)
+    .then(function(r){ return r.ok ? r.json() : {}; })
+    .catch(function(){ return {}; });
+}
+
+function refresh(){
+  Promise.all([
+    safeJson("/stats"),
+    safeJson("/comparison"),
+    safeJson("/health"),
+    safeJson("/prediction"),
+    safeJson("/utilization"),
+    safeJson("/performance"),
+    safeJson("/scaling-status"),
+    safeJson("/sla-status"),
+    safeJson("/region-stats"),
+    safeJson("/storage-tiering"),
+    safeJson("/trend"),
+    safeJson("/devops"),
+    safeJson("/carbon"),
+    safeJson("/baseline-comparison"),
+    safeJson("/cost-breakdown"),
+    safeJson("/ml-status"),
+    safeJson("/logs")
+  ]).then(function(res){
+    updateAll(res[0],res[1],res[2],res[3],res[4],res[5],
+              res[6],res[7],res[8],res[9],res[10],res[11],
+              res[12],res[13],res[14],res[15],res[16]);
+    loadRegionHealth();
+    buildDataLab(res[16]||[]);
+    /* Dynamic page title */
+    var total=(res[0]||{}).total_records||0;
+    var hs=(res[2]||{}).status||"";
+    document.title="IoT Cloud \u2014 "+total+" records"+(hs?" \u00b7 "+hs:"");
+  });
+}
+
+/* ============================================================
+   UPDATE ALL
+============================================================ */
+function updateAll(stats,comp,health,pred,util,perf,
+                   scaling,sla,regions,tiering,trend,
+                   devops,carbon,baseline,costBreak,ml,logs){
+
+  /* --- KPI cards with animated count --- */
+  var trEl=document.getElementById("totalRecords");
+  if(trEl) animateCount(trEl, stats.total_records||0, 600);
+  var lcEl=document.getElementById("lowWorkload");
+  if(lcEl)  animateCount(lcEl,  stats.total_low||0,  500);
+  var hcEl=document.getElementById("highWorkload");
+  if(hcEl)  animateCount(hcEl,  stats.total_high||0, 500);
+  setText("avgDataSize",  stats.average_data_size||0);
+  setText("totalCost",    "$"+(stats.total_cost||0));
+  setText("dynamicThreshold",(stats.dynamic_threshold||0)+" KB");
+
+  /* --- Perf --- */
+  setText("avgResponse",(perf.avg_response_time_ms||0)+" ms");
+  setText("apiCalls",   perf.total_api_calls||0);
+  setText("anomalyRate",(perf.anomaly_rate_pct||0)+"%");
+
+  /* --- Health badge --- */
+  var hb=document.getElementById("healthBadge");
+  if(hb){ hb.textContent=health.status; hb.className="health-badge health-"+health.color; }
+
+  /* --- Executive summary --- */
+  setText("execStatus", health.status||"Online");
+  setText("execStatusSub", health.color==="green"?"All systems nominal":
+          health.color==="yellow"?"Minor issues detected":"Critical alert");
+  var optPct=comp.optimization_score||0;
+  setText("execOptScore", optPct+"%");
+  var risk=sla.sla_compliance_pct>=95?"Low":sla.sla_compliance_pct>=80?"Medium":"High";
+  setText("execRisk", risk);
+  setText("execRiskSub", "SLA compliance: "+(sla.sla_compliance_pct||100)+"%");
+  var gs2Score=carbon.green_score_pct||0;
+  var carbonGrade=gs2Score>=80?"A":gs2Score>=60?"B":gs2Score>=40?"C":"D";
+  setText("execCarbon", carbonGrade);
+  setText("execCarbonSub", "Green score: "+gs2Score+"%");
+
+  /* --- Prediction --- */
+  setText("predSize",
+    pred.predicted_data_size!==null&&pred.predicted_data_size!==undefined
+    ? pred.predicted_data_size+" KB" : "--");
+  var pb=document.getElementById("predWorkload");
+  if(pb){ pb.textContent=pred.predicted_workload;
+          pb.className="pred-badge badge-"+(pred.predicted_workload==="HIGH"?"high":"low"); }
+  setText("mlStatus",
+    ml.model_trained
+    ? "ML: "+ml.model_type+" ("+ml.training_samples+" samples)"
+    : "ML: threshold rule (need "+ml.min_samples+" samples)");
+
+  /* --- Gauge (update in-place to avoid animation flicker) --- */
+  var util_pct=util.utilization_percentage||0;
+  if(gaugeInst){
+    gaugeInst.data.datasets[0].data=[util_pct,100-util_pct];
+    gaugeInst.update("active");
+  } else {
+    var gctx=document.getElementById("gaugeChart").getContext("2d");
+    gaugeInst=new Chart(gctx,{
+      type:"doughnut",
+      data:{ datasets:[{ data:[util_pct,100-util_pct],
+        backgroundColor:["#38bdf8","rgba(56,189,248,0.07)"],
+        borderWidth:0, circumference:180, rotation:270 }] },
+      options:{ cutout:"78%", plugins:{ legend:{display:false}, tooltip:{enabled:false} }, animation:{duration:700} }
+    });
+  }
+  setText("gaugeValue",  util_pct+"%");
+  var gstat=document.getElementById("gaugeStatus");
+  if(gstat){ gstat.textContent=util.utilization_status; gstat.style.color="var(--"+util.utilization_color+")"; }
+  setText("rawUsed",    (util.raw_storage_used||0)+" KB");
+  setText("effUsed",    (util.active_storage_used||0)+" KB");
+  setText("archiveCount",(util.archive_record_count||0)+" records");
+
+  /* --- Costs --- */
+  setText("dynCost",    "$"+(comp.total_dynamic_cost||0));
+  setText("statCost",   "$"+(comp.total_static_cost||0));
+  setText("savingsAmt", "$"+(comp.savings_amount||0));
+  setText("savingsPct", "("+(comp.savings_percentage||0)+"%)");
+  var ob=document.getElementById("optScore");
+  if(ob){ ob.textContent=(comp.optimization_score||0)+"%";
+          ob.className="opt-score-badge opt-"+(comp.optimization_color||"red"); }
+
+  /* --- SLA --- */
+  setText("slaTotal",      sla.total_requests||0);
+  setText("slaViolations", sla.sla_violations||0);
+  setText("slaCompliance", (sla.sla_compliance_pct||100)+"%");
+  var slb=document.getElementById("slaBar");
+  if(slb){ var p2=sla.sla_compliance_pct||100;
+    slb.style.width=p2+"%";
+    slb.style.background=p2>=95?"var(--green)":p2>=80?"var(--yellow)":"var(--red)"; }
+
+  /* --- Scaling --- */
+  setText("nodeCount", scaling.node_count||2);
+  var nb=document.getElementById("nodeBar");
+  if(nb){
+    nb.innerHTML="";
+    for(var i=0;i<10;i++){
+      var d=document.createElement("div");
+      d.className="node-dot"+(i<(scaling.node_count||2)?" active":"");
+      nb.appendChild(d);
+    }
+  }
+  var sl2=document.getElementById("scalingLog");
+  if(sl2){
+    var evts=scaling.scaling_events_log||[];
+    sl2.innerHTML=evts.length?evts.slice(-5).reverse().map(function(e){
+      var cls=e.action==="scale-up"?"scale-up":"scale-down";
+      return '<div class="scale-event">'
+        +'<span class="ev-time">'+(e.timestamp?_sanitize(e.timestamp.substring(11,19)):'')+' </span> '
+        +'<span class="'+cls+'">'+_sanitize(e.action||'')+'</span>'
+        +' &rarr; '+_sanitize(String(e.nodes_after||''))+' nodes</div>';
+    }).join(""):"No scaling events yet.";
+  }
+
+  /* --- Tiering --- */
+  var total_kb=(tiering.hot_storage_kb||0)+(tiering.cold_storage_kb||0);
+  setText("hotCount", tiering.hot_record_count||0);
+  setText("hotKB",   (tiering.hot_storage_kb||0)+" KB");
+  setText("coldCount",tiering.cold_record_count||0);
+  setText("coldKB",  (tiering.cold_storage_kb||0)+" KB");
+  var hb2=document.getElementById("hotBar"), cb2=document.getElementById("coldBar");
+  if(hb2&&total_kb>0) hb2.style.width=Math.round((tiering.hot_storage_kb/total_kb)*100)+"%";
+  if(cb2&&total_kb>0) cb2.style.width=Math.round((tiering.cold_storage_kb/total_kb)*100)+"%";
+
+  /* --- Trend --- */
+  var arrows={"rising":"&#8593;","falling":"&#8595;","stable":"&#8594;"};
+  var tColors={"rising":"var(--red)","falling":"var(--green)","stable":"var(--accent)"};
+  var ta=document.getElementById("trendArrow");
+  if(ta){ ta.innerHTML=arrows[trend.trend_direction]||"&#8594;";
+          ta.style.color=tColors[trend.trend_direction]||"var(--accent)"; }
+  setText("trendDir",   trend.trend_direction||"stable");
+  setText("trendStr",   trend.trend_strength||"--");
+  setText("trendSlope", "Slope: "+(trend.slope||0));
+
+  /* --- DevOps --- */
+  setText("devopsRps",    devops.rps||0);
+  setText("devopsMs",    (devops.avg_processing_ms||0)+" ms");
+  setText("devopsErr",   (devops.error_rate_pct||0)+"%");
+  setText("devopsHealth", devops.health_score||0);
+  var dbar=document.getElementById("devopsBar");
+  if(dbar){ var hs=devops.health_score||0; dbar.style.width=hs+"%";
+    dbar.style.background=devops.health_color==="green"?"var(--green)":
+                          devops.health_color==="yellow"?"var(--yellow)":"var(--red)"; }
+
+  /* --- Carbon --- */
+  setText("carbonDyn",  (carbon.dynamic_carbon_kg||0).toFixed(4)+" kg");
+  setText("carbonStat", (carbon.static_carbon_kg||0).toFixed(4)+" kg");
+  setText("carbonSaved",(carbon.saved_carbon_kg||0).toFixed(4)+" kg");
+  var gs2El=document.getElementById("greenScore");
+  if(gs2El){ gs2El.textContent=(carbon.green_score_pct||0)+"%";
+             gs2El.style.color=carbon.green_color==="green"?"var(--green)":
+                               carbon.green_color==="yellow"?"var(--yellow)":"var(--red)"; }
+  var gbar=document.getElementById("greenBar");
+  if(gbar){ gbar.style.width=Math.min(100,carbon.green_score_pct||0)+"%";
+    gbar.style.background=carbon.green_color==="green"?"linear-gradient(90deg,var(--green),#6ee7b7)":
+                          carbon.green_color==="yellow"?"var(--yellow)":"var(--red)"; }
+  setText("carbonNote","Active Nodes: "+(carbon.active_nodes||0)+" | Total Data: "+
+          (carbon.total_data_kb||0).toFixed(0)+" KB");
+
+  /* --- Baseline --- */
+  var bs=baseline.static||{}, bd=baseline.dynamic||{};
+  setText("blStatCost",    "$"+(bs.total_cost||0));
+  setText("blDynCost",     "$"+(bd.total_cost||0));
+  setText("blStatSla",     (bs.sla_compliance||100)+"%");
+  setText("blDynSla",      (bd.sla_compliance||0)+"%");
+  setText("blDynScale",    bd.scaling_events||0);
+  setText("blStatCarbon",  (bs.carbon_kg||0).toFixed(4));
+  setText("blDynCarbon",   (bd.carbon_kg||0).toFixed(4));
+  setText("blEfficiency",  (bd.efficiency_pct||0)+"%");
+
+  /* --- Charts --- */
+  buildLineChart(logs);
+  buildPieChart(stats);
+  buildBarChart(comp);
+  buildRegionChart(regions);
+  buildDonutChart(costBreak);
+  buildTable(logs);
+  buildSparklines(logs);
+}
+
+/* ============================================================
+   CHART BUILDERS
+============================================================ */
+function buildLineChart(logs){
+  var last40=logs.slice(-40);
+  setChartVisible("lineChart","lineNoData",last40.length>0);
+  if(!last40.length) return;
+  lineInst=destroyChart(lineInst);
+  var ctx=document.getElementById("lineChart").getContext("2d");
+  var grad=ctx.createLinearGradient(0,0,0,260);
+  grad.addColorStop(0,"rgba(56,189,248,0.22)");
+  grad.addColorStop(0.65,"rgba(56,189,248,0.05)");
+  grad.addColorStop(1,"rgba(56,189,248,0.0)");
+  var rawVals=last40.map(function(r){ return parseFloat(r.data_size)||0; });
+  var maVals=movingAvg(rawVals, 5);
+  /* Anomaly point styling */
+  var ptColors=last40.map(function(r){
+    return (String(r.anomaly).toLowerCase()==="true"||r.anomaly===true)
+      ? "#f87171" : "#38bdf8";
+  });
+  var ptRadius=last40.map(function(r){
+    return (String(r.anomaly).toLowerCase()==="true"||r.anomaly===true) ? 6 : 3;
+  });
+  lineInst=new Chart(ctx,{
+    type:"line",
+    data:{
+      labels:last40.map(function(r){ return r.timestamp?String(r.timestamp).substring(11,19):""; }),
+      datasets:[
+        {
+          label:"Data Size (KB)",
+          data:rawVals,
+          borderColor:"#38bdf8", backgroundColor:grad,
+          fill:true, tension:0.38,
+          pointRadius:ptRadius, pointHoverRadius:8,
+          pointBackgroundColor:ptColors,
+          pointBorderColor:"rgba(0,0,0,0.15)",
+          pointHoverBackgroundColor:"#fff",
+          borderWidth:2, order:2
+        },
+        {
+          label:"5-pt Moving Avg",
+          data:maVals,
+          borderColor:"rgba(52,211,153,0.85)",
+          backgroundColor:"transparent",
+          fill:false, tension:0.5,
+          pointRadius:0, pointHoverRadius:4,
+          pointBackgroundColor:"#34d399",
+          borderWidth:2, borderDash:[4,3],
+          order:1
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{ display:true, position:"top",
+          labels:{ color:"#a0aec0", font:{size:10,family:"Inter"}, padding:14, usePointStyle:true, pointStyleWidth:12 }
+        },
+        tooltip: glassTooltip()
+      },
+      scales:{
+        x:{ ticks:{ maxRotation:40, font:{size:9}, maxTicksLimit:10 }, grid:{ color:"rgba(255,255,255,0.035)" } },
+        y:{ beginAtZero:true, grid:{ color:"rgba(255,255,255,0.035)" },
+            ticks:{ font:{size:9} } }
+      },
+      animation:{ duration:480 },
+      interaction:{ mode:"index", intersect:false }
+    }
+  });
+}
+
+function buildPieChart(stats){
+  var hasData=(stats.total_low||0)+(stats.total_high||0)>0;
+  setChartVisible("pieChart","pieNoData",hasData);
+  if(!hasData) return;
+  pieInst=destroyChart(pieInst);
+  pieInst=new Chart(document.getElementById("pieChart").getContext("2d"),{
+    type:"doughnut",
+    data:{
+      labels:["LOW","HIGH"],
+      datasets:[{
+        data:[stats.total_low||0,stats.total_high||0],
+        backgroundColor:["rgba(52,211,153,0.8)","rgba(248,113,113,0.8)"],
+        borderColor:["#34d399","#f87171"],
+        borderWidth:2, hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ position:"bottom", labels:{ color:"#a0aec0", padding:14, font:{size:11} } }, tooltip: glassTooltip() },
+      animation:{ duration:500 }
+    }
+  });
+}
+
+function buildBarChart(comp){
+  var hasData=(comp.total_dynamic_cost||0)+(comp.total_static_cost||0)>0;
+  setChartVisible("barChart","barNoData",hasData);
+  if(!hasData) return;
+  barInst=destroyChart(barInst);
+  barInst=new Chart(document.getElementById("barChart").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels:["Dynamic","Static"],
+      datasets:[{
+        data:[comp.total_dynamic_cost||0,comp.total_static_cost||0],
+        backgroundColor:["rgba(52,211,153,0.75)","rgba(248,113,113,0.75)"],
+        borderColor:["#34d399","#f87171"],
+        borderWidth:1, borderRadius:6, borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip: glassTooltip() },
+      scales:{
+        y:{ beginAtZero:true, grid:{ color:"rgba(255,255,255,0.04)" } },
+        x:{ grid:{ display:false } }
+      },
+      animation:{ duration:500 }
+    }
+  });
+}
+
+function buildRegionChart(regions){
+  var labels=Object.keys(regions);
+  var hasData=labels.some(function(k){ return (regions[k].count||0)>0; });
+  setChartVisible("regionBarChart","regionBarNoData",hasData);
+  var grid=document.getElementById("regionGrid");
+  if(grid) grid.innerHTML=labels.map(function(reg){
+    return '<div class="region-stat-item">'
+      +'<div class="region-name">'+_sanitize(reg)+'</div>'
+      +'<div class="region-count">'+_sanitize(String(regions[reg].count||0))+' records</div>'
+      +'<div class="region-cost">$'+(regions[reg].total_cost||0).toFixed(4)+'</div>'
+      +'</div>';
+  }).join("");
+  if(!hasData) return;
+  regionBarInst=destroyChart(regionBarInst);
+  regionBarInst=new Chart(document.getElementById("regionBarChart").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels:labels,
+      datasets:[
+        { label:"LOW",  data:labels.map(function(k){ return regions[k].low_count||0; }),  backgroundColor:"rgba(52,211,153,0.7)", borderRadius:4 },
+        { label:"HIGH", data:labels.map(function(k){ return regions[k].high_count||0; }), backgroundColor:"rgba(248,113,113,0.7)", borderRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ position:"bottom", labels:{ color:"#a0aec0", padding:14, font:{size:11} } }, tooltip: glassTooltip() },
+      scales:{
+        x:{ stacked:true, grid:{ display:false } },
+        y:{ stacked:true, beginAtZero:true, grid:{ color:"rgba(255,255,255,0.04)" } }
+      },
+      animation:{ duration:500 }
+    }
+  });
+}
+
+function buildDonutChart(cb){
+  var vals=[cb.hot_storage_cost||0,cb.cold_storage_cost||0,cb.scaling_cost||0,cb.sla_penalty_cost||0];
+  var hasData=vals.some(function(v){ return v>0; });
+  setChartVisible("donutChart","donutNoData",hasData);
+  if(!hasData) return;
+  donutInst=destroyChart(donutInst);
+  donutInst=new Chart(document.getElementById("donutChart").getContext("2d"),{
+    type:"doughnut",
+    data:{
+      labels:["Hot Storage","Cold Storage","Scaling","SLA Penalty"],
+      datasets:[{
+        data:vals,
+        backgroundColor:["rgba(251,146,60,0.8)","rgba(56,189,248,0.8)","rgba(52,211,153,0.8)","rgba(248,113,113,0.8)"],
+        borderColor:["#fb923c","#38bdf8","#34d399","#f87171"],
+        borderWidth:2, hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{ position:"bottom", labels:{ color:"#a0aec0", font:{size:10}, padding:12 } },
+        tooltip: glassTooltip()
+      },
+      animation:{ duration:500 }
+    }
+  });
+}
+
+function buildTable(logs){
+  var tbody=document.getElementById("recordsBody");
+  if(!tbody) return;
+  var last10=logs.slice(-10).reverse();
+  if(!last10.length){
+    tbody.innerHTML='<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">No records yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML=last10.map(function(r){
+    var wl=r.workload==="HIGH"
+      ?'<span class="badge badge-high">CRITICAL</span>'
+      :'<span class="badge badge-low">STABLE</span>';
+    var an=(String(r.anomaly).toLowerCase()==="true"||r.anomaly===true)
+      ?'<span class="badge badge-anom">&#9763; ABNORMAL</span>'
+      :'<span class="badge badge-ok">Normal</span>';
+    var ts=r.timestamp?String(r.timestamp).substring(0,19).replace("T"," "):"--";
+    var mdl=_sanitize(r.model_used||"threshold");
+    return "<tr>"
+      +"<td class=\"td-device\">"+_sanitize(r.device_id||"--")+"</td>"
+      +"<td class=\"td-ts\">"+_sanitize(ts)+"</td>"
+      +"<td>"+_sanitize(parseFloat(r.data_size||0).toFixed(2))+"</td>"
+      +"<td>"+wl+"</td>"
+      +"<td class=\"td-cost\">$"+_sanitize(parseFloat(r.cost||0).toFixed(4))+"</td>"
+      +"<td>"+an+"</td>"
+      +"<td class=\"td-region\">"+_sanitize(r.region||"--")+"</td>"
+      +"<td><span class=\"model-badge model-"+mdl+"\">"+mdl+"</span></td></tr>";
+  }).join("");
+}
+
+/* ============================================================
+   SPARKLINES
+============================================================ */
+function buildSparklines(logs){
+  var last20=logs.slice(-20);
+  if(!last20.length) return;
+  var palette={
+    "totalRecords":"#38bdf8","lowWorkload":"#34d399",
+    "highWorkload":"#f87171","avgDataSize":"#38bdf8","totalCost":"#fbbf24"
+  };
+  var spkData={
+    "totalRecords": last20.map(function(_,i){ return i+1; }),
+    "lowWorkload":  last20.map(function(r){ return r.workload==="LOW"?1:0; }),
+    "highWorkload": last20.map(function(r){ return r.workload==="HIGH"?1:0; }),
+    "avgDataSize":  last20.map(function(r){ return parseFloat(r.data_size)||0; }),
+    "totalCost":    last20.map(function(r){ return parseFloat(r.cost)||0; })
+  };
+  Object.keys(spkData).forEach(function(key){
+    var canvas=document.getElementById("spk-"+key);
+    if(!canvas) return;
+    if(_spkInst[key]){ _spkInst[key].destroy(); }
+    var color=palette[key]||"#38bdf8";
+    var parts=color.replace("#","");
+    var r2=parseInt(parts.slice(0,2),16),
+        g2=parseInt(parts.slice(2,4),16),
+        b2=parseInt(parts.slice(4,6),16);
+    var ctx2=canvas.getContext("2d");
+    var grad=ctx2.createLinearGradient(0,0,0,32);
+    grad.addColorStop(0,"rgba("+r2+","+g2+","+b2+",0.35)");
+    grad.addColorStop(1,"rgba("+r2+","+g2+","+b2+",0.02)");
+    _spkInst[key]=new Chart(ctx2,{
+      type:"line",
+      data:{
+        labels:last20.map(function(_,i){ return i; }),
+        datasets:[{
+          data:spkData[key],
+          borderColor:color, backgroundColor:grad,
+          fill:true, tension:0.45,
+          pointRadius:0, borderWidth:1.5
+        }]
+      },
+      options:{
+        responsive:false, maintainAspectRatio:false,
+        plugins:{ legend:{display:false}, tooltip:{enabled:false} },
+        scales:{ x:{display:false}, y:{display:false,beginAtZero:true} },
+        animation:{ duration:380 }
+      }
+    });
+  });
+}
+
+/* ============================================================
+   FAST KPI FETCH  (single endpoint, runs every 3 s)
+============================================================ */
+function fetchDashboardData(){
+  fetch("/dashboard-data")
+    .then(function(r){ return r.json(); })
+    .then(function(d){ updateKPIs(d); })
+    .catch(function(){
+      /* Suppress network errors silently — WS badge already shows disconnect state */
+    });
+}
+
+var _prevKPI = {};
+function _showDelta(id, cur, prev){
+  var el=document.getElementById(id+"Delta"); if(!el) return;
+  if(prev===undefined||prev===null||prev===cur){ el.style.display="none"; return; }
+  var diff=cur-prev;
+  if(Math.abs(diff)<0.0001){ el.style.display="none"; return; }
+  var pct=prev!==0?Math.abs(diff/prev*100).toFixed(1):null;
+  el.style.display="inline-flex";
+  el.className="kpi-delta "+(diff>0?"kpi-delta-up":"kpi-delta-down");
+  el.textContent=(diff>0?"\u25b2":"\u25bc")+(pct?pct+"%":"");
+}
+
+function updateKPIs(d){
+  var tr=d.total_records||0, lw=d.low_workload||0, hw=d.high_workload||0;
+  var ads=parseFloat(d.avg_data_size)||0, tc=parseFloat(d.total_cost)||0;
+  /* Show deltas vs previous cycle */
+  _showDelta("totalRecords", tr,  _prevKPI.tr);
+  _showDelta("lowWorkload",  lw,  _prevKPI.lw);
+  _showDelta("highWorkload", hw,  _prevKPI.hw);
+  _showDelta("avgDataSize",  ads, _prevKPI.ads);
+  _showDelta("totalCost",    tc,  _prevKPI.tc);
+  /* Store for next cycle */
+  _prevKPI={tr:tr,lw:lw,hw:hw,ads:ads,tc:tc};
+  /* Animated counts */
+  var trEl=document.getElementById("totalRecords");
+  if(trEl) animateCount(trEl, tr, 600);
+  var lwEl=document.getElementById("lowWorkload");
+  if(lwEl) animateCount(lwEl, lw, 500);
+  var hwEl=document.getElementById("highWorkload");
+  if(hwEl) animateCount(hwEl, hw, 500);
+  /* Plain text KPIs */
+  setText("avgDataSize",  ads);
+  setText("totalCost",    "$"+tc);
+  setText("avgResponse",  (d.avg_response_time||0)+" ms");
+  setText("apiCalls",     d.api_calls||0);
+  setText("anomalyRate",  (d.anomaly_rate||0)+"%");
+  setText("dynamicThreshold",(d.dynamic_threshold||0)+" KB");
+}
+
+/* ============================================================
+   UNIVERSAL UPLOAD ENGINE
+============================================================ */
+var _chosenFile = null;
+
+/* Client-side schema sniffer mirrors server-side _auto_detect_schema logic */
+
+var _WORKLOAD_VALS_JS = new Set(["HIGH","LOW","H","L","HIGH_WORKLOAD","LOW_WORKLOAD","1","0","TRUE","FALSE"]);
+
+function _tryParseNum(v){ var n=parseFloat(v); return !isNaN(n) && isFinite(n); }
+function _tryParseDate(v){
+  if(!v||v.length<6) return false;
+  var d=new Date(v);
+  return !isNaN(d.getTime());
+}
+
+function _clientDetectSchema(rows){
+  /* rows: array of plain objects (5–20 rows is enough for client preview) */
+  if(!rows||!rows.length) return null;
+  var cols = Object.keys(rows[0]);
+  var numericStats={}, tsScores={}, catUnique={};
+  cols.forEach(function(col){
+    var nonempty=rows.map(function(r){ return String(r[col]||'').trim(); }).filter(Boolean);
+    if(!nonempty.length) return;
+    var nums=nonempty.filter(_tryParseNum);
+    if(nums.length/nonempty.length>=0.6){
+      var avg=nums.reduce(function(a,v){return a+parseFloat(v);},0)/nums.length;
+      numericStats[col]={avg:avg};
+    }
+    if(!numericStats[col]){
+      var tsOk=nonempty.slice(0,20).filter(_tryParseDate).length;
+      if(tsOk/Math.max(nonempty.slice(0,20).length,1)>=0.6) tsScores[col]=tsOk;
+    }
+    catUnique[col]=new Set(nonempty.map(function(v){return v.toUpperCase();}));
+  });
+  var allNums=Object.keys(numericStats).sort(function(a,b){return numericStats[b].avg-numericStats[a].avg;});
+  var numericCol=allNums[0]||null;
+  var tsCands=Object.keys(tsScores).filter(function(c){return !numericStats[c];});
+  var timestampCol=tsCands.length?tsCands.reduce(function(a,b){return tsScores[a]>=tsScores[b]?a:b;}):null;
+  var workloadCol=null,regionCol=null,deviceCol=null;
+  cols.forEach(function(col){
+    if(numericStats[col]||col===timestampCol) return;
+    var uniq=catUnique[col]||new Set();
+    var clean=new Set(Array.from(uniq).filter(Boolean));
+    if(!clean.size) return;
+    var isWl=Array.from(clean).every(function(v){return _WORKLOAD_VALS_JS.has(v);});
+    if(isWl&&!workloadCol){ workloadCol=col; return; }
+    if(clean.size<=20&&!regionCol&&col!==workloadCol){ regionCol=col; return; }
+    if(clean.size>20&&!deviceCol){ deviceCol=col; }
+  });
+  if(!deviceCol){
+    var used=new Set([numericCol,timestampCol,workloadCol,regionCol]);
+    cols.some(function(c){if(!used.has(c)&&!numericStats[c]){deviceCol=c;return true;}});
+  }
+  var used2=new Set([numericCol,timestampCol,workloadCol,regionCol,deviceCol]);
+  var metaCols=cols.filter(function(c){return !used2.has(c);});
+  return {numericCol:numericCol,timestampCol:timestampCol,workloadCol:workloadCol,
+          regionCol:regionCol,deviceCol:deviceCol,allNums:allNums,metaCols:metaCols};
+}
+
+function _previewMapping(rows){
+  /* rows is now an array of sample row objects, not just column names */
+  var schema = _clientDetectSchema(rows);
+  function _setDet(id, val, auto){
+    var el=document.getElementById(id); if(!el) return;
+    if(val){
+      el.textContent='✓ '+val;
+      el.style.color='var(--green)'; el.className='cm-col';
+    } else {
+      el.textContent=auto||'auto-generated';
+      el.style.color=''; el.className='cm-col cm-notfound';
+    }
+  }
+  if(!schema){
+    ['det-numeric','det-timestamp','det-workload','det-region','det-device','det-meta']
+      .forEach(function(id){
+        var el=document.getElementById(id);
+        if(el){el.textContent='awaiting file…';el.className='cm-col cm-notfound';el.style.color='';}
+      });
+    return;
+  }
+  _setDet('det-numeric',  schema.numericCol,   '✗ none — upload will be rejected');
+  _setDet('det-timestamp',schema.timestampCol,  'auto: current time');
+  _setDet('det-workload', schema.workloadCol,   'auto: calculated from numeric');
+  _setDet('det-region',   schema.regionCol,     'auto: random region assigned');
+  _setDet('det-device',   schema.deviceCol,     'auto: synthesised device ID');
+  var metaEl=document.getElementById('det-meta');
+  if(metaEl){
+    var extra=[].concat(schema.allNums.slice(1),schema.metaCols).slice(0,6);
+    metaEl.textContent=extra.length?extra.join(', '):'none';
+    metaEl.style.color='var(--muted)'; metaEl.className='cm-col';
+  }
+}
+
+function _sniffColumns(file, cb){
+  /* Reads up to 16 KB and returns an array of sample row objects for schema detection */
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      var text = e.target.result.trim();
+      var rows = [];
+      if(file.name.toLowerCase().endsWith(".json")){
+        var parsed = JSON.parse(text);
+        var arr = Array.isArray(parsed) ? parsed : [parsed];
+        rows = arr.slice(0, 20);
+      } else {
+        /* CSV: parse header + up to 20 data rows */
+        var lines = text.split(/\r?\n/).filter(function(l){return l.trim();});
+        if(lines.length < 2){ cb([]); return; }
+        var header = lines[0].split(',').map(function(c){ return c.trim().replace(/^"|"$/g,''); });
+        lines.slice(1, 21).forEach(function(line){
+          var vals = line.split(',').map(function(v){ return v.trim().replace(/^"|"$/g,''); });
+          var obj = {};
+          header.forEach(function(h,i){ obj[h] = vals[i]||''; });
+          rows.push(obj);
+        });
+      }
+      cb(rows);
+    } catch(ex){ cb([]); }
+  };
+  reader.readAsText(file.slice(0, 16384));  // read first 16 KB for preview
+}
+
+function handleFileChosen(input){
+  var file = input.files[0];
+  if(!file) return;
+  _chosenFile = file;
+  var el = document.getElementById("uploadChosen");
+  if(el) el.textContent = file.name + " (" + (file.size/1024).toFixed(1) + " KB)";
+  var btn = document.getElementById("uploadBtn");
+  if(btn) btn.disabled = false;
+  // Hide previous result
+  var res = document.getElementById("uploadResult");
+  if(res) res.style.display = "none";
+  // Preview column mapping
+  _sniffColumns(file, _previewMapping);
+}
+
+// Drag-and-drop wiring (runs after DOM ready via initDashboard)
+function _initUploadDrag(){
+  var zone = document.getElementById("uploadZone");
+  if(!zone) return;
+  zone.addEventListener("dragover",  function(e){ e.preventDefault(); zone.classList.add("drag-over"); });
+  zone.addEventListener("dragleave", function(){   zone.classList.remove("drag-over"); });
+  zone.addEventListener("drop", function(e){
+    e.preventDefault(); zone.classList.remove("drag-over");
+    var file = e.dataTransfer.files[0];
+    if(!file) return;
+    var inp = document.getElementById("uploadFileInput");
+    // Can't set files programmatically but we can fake it for our tracking
+    _chosenFile = file;
+    var el = document.getElementById("uploadChosen");
+    if(el) el.textContent = file.name + " (" + (file.size/1024).toFixed(1) + " KB)";
+    var btn = document.getElementById("uploadBtn");
+    if(btn) btn.disabled = false;
+    var res = document.getElementById("uploadResult");
+    if(res) res.style.display = "none";
+    _sniffColumns(file, _previewMapping);
+  });
+}
+
+function uploadDataset(){
+  if(!_chosenFile){
+    showToast("warn","No file selected","Please choose a CSV or JSON file first.");
+    return;
+  }
+  /* Client-side validation */
+  var MAX_MB=20;
+  if(_chosenFile.size>MAX_MB*1024*1024){
+    showToast("error","File too large","Maximum upload size is "+MAX_MB+" MB. Please reduce your dataset.");
+    return;
+  }
+  var ext=_chosenFile.name.split(".").pop().toLowerCase();
+  if(ext!=="csv"&&ext!=="json"){
+    showToast("error","Unsupported format","Only CSV and JSON files are accepted.");
+    return;
+  }
+  var modeEl=document.querySelector('input[name="uploadMode"]:checked');
+  var mode  =modeEl?modeEl.value:"append";
+
+  var btn=document.getElementById("uploadBtn");
+  if(btn){ btn.disabled=true; btn.classList.add("uploading"); btn.textContent="Processing\u2026"; }
+
+  var fd=new FormData();
+  fd.append("file",_chosenFile);
+  fd.append("mode",mode);
+
+  var t0=Date.now();
+  fetch("/upload-iot-data",{method:"POST",body:fd})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var clientMs=Date.now()-t0;
+      _showUploadResult(d,clientMs);
+      if(d.records_processed>0){
+        showToast("success","Upload complete",d.records_processed+" records processed in "+(d.processing_time_ms||clientMs)+" ms.");
+        fetchDashboardData();
+        refresh();
+        loadEventLog();
+      } else if(d.error){
+        showToast("error","Upload failed",d.error);
+      }
+    })
+    .catch(function(){
+      _showUploadResult({error:"Network error \u2014 could not reach the server. Please check your connection."},0);
+      showToast("error","Upload failed","Could not reach the server.");
+    })
+    .finally(function(){
+      if(btn){ btn.disabled=false; btn.classList.remove("uploading"); btn.innerHTML="&#9654; Process &amp; Upload Dataset"; }
+    });
+}
+
+function _showUploadResult(d, clientMs){
+  var box = document.getElementById("uploadResult");
+  if(!box) return;
+  box.style.display = "block";
+
+  if(d.error){
+    box.className = "upload-result error";
+    document.getElementById("uploadResultTitle").textContent = "✗ Upload Failed";
+    document.getElementById("uploadStatRow").innerHTML   = "";
+    document.getElementById("uploadMapping").textContent = d.error;
+    document.getElementById("uploadInvalidList").innerHTML = "";
+    return;
+  }
+
+  box.className = "upload-result success";
+  document.getElementById("uploadResultTitle").textContent =
+    "✓ Upload Complete — " + (d.mode === "replace" ? "Replace Mode" : "Append Mode");
+
+  document.getElementById("uploadStatRow").innerHTML = [
+    { val: d.records_processed,  lbl: "Readings" },
+    { val: d.anomalies_detected, lbl: "Anomalies Detected" },
+    { val: d.records_skipped,    lbl: "Skipped"   },
+    { val: (d.processing_time_ms||clientMs)+" ms", lbl: "Time" }
+  ].map(function(s){
+    return '<div class="upload-stat">'
+      +'<span class="upload-stat-val">'+s.val+'</span>'
+      +'<span class="upload-stat-lbl">'+s.lbl+'</span>'
+      +'</div>';
+  }).join("");
+
+  // Detection info — update the live schema grid with server-confirmed results
+  var di = d.detection_info || {};
+  function _setConfirmed(id, val, auto){
+    var el=document.getElementById(id); if(!el) return;
+    if(val){el.textContent='✓ '+val; el.style.color='var(--green)'; el.className='cm-col';}
+    else{el.textContent=auto||'auto-generated'; el.style.color=''; el.className='cm-col cm-notfound';}
+  }
+  _setConfirmed('det-numeric',  di.numeric_col,   '✗ none');
+  _setConfirmed('det-timestamp',di.timestamp_col,  'auto: current time');
+  _setConfirmed('det-workload', di.workload_col,   'auto: calculated');
+  _setConfirmed('det-region',   di.region_col,     'auto: random');
+  _setConfirmed('det-device',   di.device_col,     'auto: synthesised');
+  var metaEl2=document.getElementById('det-meta');
+  if(metaEl2){
+    var mc=(di.metadata_cols||[]).slice(0,6);
+    metaEl2.textContent=mc.length?mc.join(', '):'none';
+    metaEl2.style.color='var(--muted)'; metaEl2.className='cm-col';
+  }
+
+  // Summary line: what was auto-inferred — sanitize all column names from user data
+  var mapHtml = '';
+  if(di.numeric_col){
+    var parts=[
+      '<b>data</b> \u2192 '+_sanitize(di.numeric_col),
+      di.timestamp_col ? '<b>time</b> \u2192 '+_sanitize(di.timestamp_col) : '<b>time</b> \u2192 auto',
+      di.workload_col  ? '<b>workload</b> \u2192 '+_sanitize(di.workload_col)  : '<b>workload</b> \u2192 calculated',
+      di.region_col    ? '<b>region</b> \u2192 '+_sanitize(di.region_col)    : '<b>region</b> \u2192 random',
+      di.device_col    ? '<b>device</b> \u2192 '+_sanitize(di.device_col)    : '<b>device</b> \u2192 auto',
+    ];
+    if((di.all_numeric||[]).length>1)
+      parts.push('<span class="schema-panel-hint">extra numeric: '+_sanitize(di.all_numeric.slice(1).join(', '))+'</span>');
+    mapHtml = parts.join(' &nbsp;|&nbsp; ');
+  }
+  document.getElementById("uploadMapping").innerHTML = mapHtml;
+
+  // Invalid rows — sanitize reason strings from server
+  var inv = d.invalid_rows || [];
+  document.getElementById("uploadInvalidList").textContent = inv.length
+    ? "Skipped rows: " + inv.map(function(r){ return "row "+r.row+" ("+r.reason+")"; }).join(", ")
+    : "";
+}
+
+function clearAllData(){
+  showConfirm(
+    "Clear all records?",
+    "This will permanently delete ALL IoT records and cannot be undone. The dashboard will reset to zero.",
+    "Delete all",
+    function(){
+      fetch("/clear-all-data",{method:"POST"})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          showToast("success","Data cleared",d.message||"All records deleted successfully.");
+          fetchDashboardData();
+          refresh();
+          loadEventLog();
+          var box=document.getElementById("uploadResult");
+          if(box) box.style.display="none";
+        })
+        .catch(function(){ showToast("error","Error","Could not clear data. Please try again."); });
+    }
+  );
+}
+
+/* ============================================================
+   DATA LAB — Schema Analytics Engine
+============================================================ */
+var histInst=null, labLineInst=null, scatterInst=null;
+var _labData=[], _labPage=0;
+var _LAB_PAGE_SIZE=15;
+
+function buildDataLab(logs){
+  if(!logs||!logs.length) return;
+  _labData=logs;
+
+  /* --- Summary stats on data_size --- */
+  var sizes=logs.map(function(r){return parseFloat(r.data_size)||0;}).filter(function(v){return v>0;});
+  if(!sizes||!sizes.length) return;
+  var n=sizes.length;
+  var mean=sizes.reduce(function(a,v){return a+v;},0)/n;
+  var variance=sizes.reduce(function(a,v){return a+Math.pow(v-mean,2);},0)/n;
+  var std=Math.sqrt(variance);
+  var min=Math.min.apply(null,sizes);
+  var max=Math.max.apply(null,sizes);
+  setText("labStatCount", n);
+  setText("labStatMean",  mean.toFixed(1)+" KB");
+  setText("labStatStd",   std.toFixed(1)+" KB");
+  setText("labStatMin",   min.toFixed(1)+" KB");
+  setText("labStatMax",   max.toFixed(1)+" KB");
+
+  /* --- Column detection summary --- */
+  var sample=logs[0]||{};
+  var cols=Object.keys(sample);
+  var numCols=[], catCols=[], tsCols=[];
+  cols.forEach(function(c){
+    var v=String(sample[c]||'');
+    if(!isNaN(parseFloat(v))&&isFinite(v)) numCols.push(c);
+    else if(!isNaN(new Date(v).getTime())&&v.length>7) tsCols.push(c);
+    else catCols.push(c);
+  });
+  var summaryEl=document.getElementById("labColSummary");
+  if(summaryEl){
+    summaryEl.innerHTML=
+      (numCols.length?'<div class="lab-col-row"><span class="lab-col-type lab-col-num">Numeric ('+numCols.length+')</span><span class="lab-col-names">'+numCols.join(', ')+'</span></div>':'')+
+      (tsCols.length?'<div class="lab-col-row"><span class="lab-col-type lab-col-ts">Timestamp ('+tsCols.length+')</span><span class="lab-col-names">'+tsCols.join(', ')+'</span></div>':'')+
+      (catCols.length?'<div class="lab-col-row"><span class="lab-col-type lab-col-cat">Categorical ('+catCols.length+')</span><span class="lab-col-names">'+catCols.join(', ')+'</span></div>':'')+
+      '<div class="lab-col-row" style="color:var(--muted);font-size:0.7rem;border:none">Total columns: '+cols.length+' &nbsp;·&nbsp; Total records: '+n+'</div>';
+  }
+
+  /* --- Build charts --- */
+  buildHistChart(sizes);
+  buildLabLineChart(logs);
+  buildScatterChart(logs);
+
+  /* --- Paginated table --- */
+  _labPage=0;
+  _renderLabTable();
+}
+
+function buildHistChart(sizes){
+  var canv=document.getElementById("histChart");
+  var noD=document.getElementById("histNoData");
+  if(!canv) return;
+  if(!sizes.length){ if(noD)noD.style.display="flex"; canv.style.display="none"; return; }
+  if(noD) noD.style.display="none"; canv.style.display="block";
+  var mn=Math.min.apply(null,sizes), mx=Math.max.apply(null,sizes);
+  var bins=10, step=(mx-mn)/bins||1;
+  var counts=new Array(bins).fill(0);
+  var labels=[];
+  for(var i=0;i<bins;i++) labels.push((mn+i*step).toFixed(0)+"-"+(mn+(i+1)*step).toFixed(0));
+  sizes.forEach(function(v){ var i=Math.min(Math.floor((v-mn)/step),bins-1); counts[i]++; });
+  histInst=destroyChart(histInst);
+  histInst=new Chart(canv.getContext("2d"),{
+    type:"bar",
+    data:{ labels:labels, datasets:[{ label:"Count", data:counts,
+      backgroundColor:"rgba(56,189,248,0.45)", borderColor:"#38bdf8",
+      borderWidth:1, borderRadius:4 }] },
+    options:{ responsive:true, animation:{duration:600},
+      plugins:{ legend:{display:false}, tooltip:glassTooltip() },
+      scales:{ y:{beginAtZero:true,grid:{color:"rgba(255,255,255,0.04)"}},
+               x:{ticks:{font:{size:8},maxRotation:45},grid:{display:false}} } }
+  });
+}
+
+function buildLabLineChart(logs){
+  var canv=document.getElementById("labLineChart");
+  var noD=document.getElementById("labLineNoData");
+  if(!canv) return;
+  var pts=logs.slice(-80).map(function(r){return parseFloat(r.data_size)||0;});
+  if(!pts.length){ if(noD)noD.style.display="flex"; canv.style.display="none"; return; }
+  if(noD) noD.style.display="none"; canv.style.display="block";
+  /* 5-point moving average */
+  var WMA=5;
+  var ma=pts.map(function(_,i){
+    var s=Math.max(0,i-WMA+1);
+    var sl=pts.slice(s,i+1);
+    return sl.reduce(function(a,v){return a+v;},0)/sl.length;
+  });
+  var labels=logs.slice(-80).map(function(r,i){
+    return r.timestamp?String(r.timestamp).substring(11,16):(i+"");
+  });
+  /* Outlier threshold: mean + 2*std */
+  var mu=pts.reduce(function(a,v){return a+v;},0)/pts.length;
+  var sigma=Math.sqrt(pts.reduce(function(a,v){return a+Math.pow(v-mu,2);},0)/pts.length);
+  var outlierThresh=mu+2*sigma;
+  var pointColors=pts.map(function(v){return v>outlierThresh?"#f87171":"#38bdf8";});
+  var pointSizes=pts.map(function(v){ return v>outlierThresh?6:2; });
+  var ctx=canv.getContext("2d");
+  var grad=ctx.createLinearGradient(0,0,0,210);
+  grad.addColorStop(0,"rgba(56,189,248,0.2)"); grad.addColorStop(1,"rgba(56,189,248,0.0)");
+  labLineInst=destroyChart(labLineInst);
+  labLineInst=new Chart(ctx,{
+    type:"line",
+    data:{ labels:labels, datasets:[
+      { label:"Data Size (KB)", data:pts, borderColor:"#38bdf8", backgroundColor:grad,
+        fill:true, tension:0.38, pointRadius:pointSizes, borderWidth:1.5,
+        pointBackgroundColor:pointColors, pointBorderColor:"transparent" },
+      { label:"MA-5", data:ma, borderColor:"#fbbf24", backgroundColor:"transparent",
+        fill:false, tension:0.5, pointRadius:0, borderWidth:2,
+        borderDash:[5,4] }
+    ]},
+    options:{ responsive:true, animation:{duration:600},
+      plugins:{ legend:{position:"bottom",labels:{color:"#a0aec0",font:{size:10},padding:10}},
+                tooltip:glassTooltip() },
+      scales:{ x:{ticks:{font:{size:8},maxRotation:40},grid:{color:"rgba(255,255,255,0.03)"}},
+               y:{beginAtZero:true,grid:{color:"rgba(255,255,255,0.04)"}} } }
+  });
+}
+
+function buildScatterChart(logs){
+  var canv=document.getElementById("scatterChart");
+  var noD=document.getElementById("scatterNoData");
+  if(!canv) return;
+  var lowPts=[], highPts=[];
+  logs.forEach(function(r){
+    var x=parseFloat(r.data_size)||0;
+    var y=parseFloat(r.cost)||0;
+    if(!x) return;
+    if(r.workload==="HIGH") highPts.push({x:x,y:y});
+    else lowPts.push({x:x,y:y});
+  });
+  if(!lowPts.length&&!highPts.length){
+    if(noD)noD.style.display="flex"; canv.style.display="none"; return;
+  }
+  if(noD) noD.style.display="none"; canv.style.display="block";
+  scatterInst=destroyChart(scatterInst);
+  scatterInst=new Chart(canv.getContext("2d"),{
+    type:"scatter",
+    data:{ datasets:[
+      { label:"LOW",  data:lowPts,  backgroundColor:"rgba(52,211,153,0.5)",  borderColor:"#34d399", pointRadius:4, pointHoverRadius:7 },
+      { label:"HIGH", data:highPts, backgroundColor:"rgba(248,113,113,0.5)", borderColor:"#f87171", pointRadius:4, pointHoverRadius:7 }
+    ]},
+    options:{ responsive:true, animation:{duration:600},
+      plugins:{ legend:{position:"bottom",labels:{color:"#a0aec0",font:{size:10},padding:10}}, tooltip:glassTooltip() },
+      scales:{
+        x:{title:{display:true,text:"Data Size (KB)",color:"#637089",font:{size:10}},grid:{color:"rgba(255,255,255,0.04)"}},
+        y:{title:{display:true,text:"Cost ($)",color:"#637089",font:{size:10}},beginAtZero:true,grid:{color:"rgba(255,255,255,0.04)"}}
+      } }
+  });
+}
+
+function _renderLabTable(){
+  var thead=document.getElementById("labTableHead");
+  var tbody=document.getElementById("labTableBody");
+  var pageLabel=document.getElementById("labPageLabel");
+  var pageInfo=document.getElementById("labTablePageInfo");
+  var prevBtn=document.getElementById("labPrevBtn");
+  var nextBtn=document.getElementById("labNextBtn");
+  if(!tbody) return;
+  var total=_labData.length;
+  if(!total){
+    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No data yet</td></tr>';
+    return;
+  }
+  var totalPages=Math.ceil(total/_LAB_PAGE_SIZE);
+  _labPage=Math.max(0,Math.min(_labPage,totalPages-1));
+  var start=_labPage*_LAB_PAGE_SIZE;
+  var slice=_labData.slice(start, start+_LAB_PAGE_SIZE);
+  /* Build dynamic header from first row keys (max 8) */
+  var keys=Object.keys(_labData[0]||{}).slice(0,8);
+  if(thead) thead.innerHTML="<tr>"+keys.map(function(k){return"<th>"+_sanitize(k)+"</th>";}).join("")+"</tr>";
+  var mu2=0, sigma2=0;
+  var allSz=_labData.map(function(r){return parseFloat(r.data_size)||0;});
+  if(allSz.length){ mu2=allSz.reduce(function(a,v){return a+v;},0)/allSz.length; sigma2=Math.sqrt(allSz.reduce(function(a,v){return a+Math.pow(v-mu2,2);},0)/allSz.length); }
+  var outlT=mu2+2*sigma2;
+  tbody.innerHTML=slice.map(function(row){
+    var isOutlier=(parseFloat(row.data_size)||0)>outlT;
+    return "<tr"+(isOutlier?' class="lab-outlier"':"")+">"
+      +keys.map(function(k){
+        var v=row[k]; if(v===undefined||v===null) return "<td class='muted'>--</td>";
+        var s=String(v); if(s.length>22) s=s.substring(0,20)+"\u2026";
+        return "<td>"+_sanitize(s)+"</td>";
+      }).join("")+"</tr>";
+  }).join("");
+  if(pageLabel) pageLabel.textContent="Page "+(_labPage+1)+" / "+totalPages;
+  if(pageInfo)  pageInfo.textContent=total+" records";
+  if(prevBtn)   prevBtn.disabled=(_labPage===0);
+  if(nextBtn)   nextBtn.disabled=(_labPage>=totalPages-1);
+}
+function labTablePrev(){ _labPage=Math.max(0,_labPage-1); _renderLabTable(); }
+function labTableNext(){ _labPage++; _renderLabTable(); }
+
+/* ============================================================
+   INIT
+============================================================ */
+function initDashboard(){
+  fetchDashboardData();
+  refresh();
+  loadEventLog();
+  loadRegionHealth();
+  _initUploadDrag();
+  setInterval(fetchDashboardData, 3000);
+  setInterval(refresh, 3000);
+  setInterval(loadRegionHealth, 8000);
+}
+if(document.readyState!=="loading") initDashboard();
+else document.addEventListener("DOMContentLoaded", initDashboard);
+
+</script>
+</body>
+</html>
